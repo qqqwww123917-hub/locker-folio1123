@@ -95,7 +95,7 @@ function prop(
 ): AssetEntry {
   return {
     id,
-    url,
+    url: import.meta.env.BASE_URL + url.replace(/^\//, ''), // 自动加上 /locker-folio1123/ 前缀
     kind: 'image',
     group: 'hero.prop',
     blocking: true,
@@ -121,7 +121,7 @@ function decal(
 ): AssetEntry {
   return {
     id,
-    url,
+    url: import.meta.env.BASE_URL + url.replace(/^\//, ''), // 自动加上 /locker-folio1123/ 前缀
     kind: 'image',
     group: 'hero.decal',
     blocking: true,
@@ -147,7 +147,7 @@ function lazyAsset(
 ): AssetEntry {
   return {
     id,
-    url,
+    url: import.meta.env.BASE_URL + url.replace(/^\//, ''), // 自动加上 /locker-folio1123/ 前缀
     kind: 'image',
     group,
     blocking: false,
@@ -160,7 +160,10 @@ function lazyAsset(
     license: LICENSE_TODO,
     version,
     // 作品图按栏目显示宽度生成了 1x / 2x 档位，见 WORK_VARIANTS
-    variants: WORK_VARIANTS[url] ?? [],
+    variants: (WORK_VARIANTS[url] ?? []).map((v) => ({
+      ...v,
+      url: import.meta.env.BASE_URL + v.url.replace(/^\//, ''),
+    })),
   }
 }
 
@@ -168,11 +171,6 @@ function lazyAsset(
 
 /**
  * 当前 Hero 会直接交给 Three.js 的实体表面纹理。
- *
- * 唱机、书、背包、文件袋、打字机、吉他与门托盘都已经换成程序化实体网格，
- * 不再把旧透明 WebP 当作材质；右门只保留 polaroids.webp 作为三张实体卡
- * 的组合印刷层。这里必须只登记真实的纹理请求，否则 Loader 虽然
- * 显示 100%，实际上却是在等待场景根本不会用到的旧图片。
  */
 const HERO_PROPS: AssetEntry[] = [
   prop('hero.posterwall', '/assets/obj/posterwall.webp', 83900, '2e4607b3', true),
@@ -182,19 +180,13 @@ const HERO_PROPS: AssetEntry[] = [
 
 /**
  * 柜门贴花。
- *
- * `hero.decalAtlas` 是 scripts/assets/pack-decals.mjs 打的**构建期图集**。
- * DecalField 只上传这张图集；decalSpecs 里的单图 URL 只是图集 UV 的稳定键，
- * 运行时不会逐张请求。因此 Loader 也只等待这一个真实请求。
  */
 const HERO_DECALS: AssetEntry[] = [
   decal('hero.decalAtlas', '/assets/obj2/doorDecals.webp', 244716, '41baddc8', true),
 ]
 
 /**
- * 字体阶段。Google Fonts 由 <link rel="stylesheet"> 拉取，
- * 这里只把「字体是否可用」作为一个可计量的阶段接进进度条。
- * 超时后直接放行，字体失败绝不阻塞站点。
+ * 字体阶段。
  */
 const TYPE_STAGE: AssetEntry = {
   id: 'type.display',
@@ -203,9 +195,6 @@ const TYPE_STAGE: AssetEntry = {
   group: 'type.display',
   blocking: true,
   preload: false,
-  // 名义权重：不代表真实字节数，只让字体阶段在进度条里占约 2.5% 的一小格。
-  // 注意 document.fonts.ready 在没有待加载字体时会立即 resolve，
-  // 所以这一格常常很快就满，权重必须给小。
   bytes: 24_000,
   decode: 'font-ready',
   fallback: 'system-ui 尺寸校准回退栈（见 global.css --font-*）',
@@ -218,8 +207,6 @@ const TYPE_STAGE: AssetEntry = {
 
 /**
  * 作品图的响应式派生档位。
- * 宽度必须与 scripts/gen-image-variants.sh 和 imageSources.ts 的 VARIANTS 一致；
- * 换图后用文件头的命令重新生成 bytes / version。
  */
 const WORK_VARIANTS: Record<string, readonly AssetVariant[]> = {
   '/assets/photo/p1.webp': [
@@ -424,8 +411,6 @@ export function assetsInGroup(group: AssetGroup): AssetEntry[] {
 
 /**
  * 各栏目的派生档位宽度，从清单实际登记的变体反推。
- * imageSources.ts 目前自己硬编码了一份同样的宽度表；以清单为准，
- * 两边不一致时开发期的 auditWorkImageSources() 会点名。
  */
 export const VARIANT_WIDTHS: Readonly<Partial<Record<AssetGroup, readonly number[]>>> =
   ASSET_MANIFEST.reduce<Partial<Record<AssetGroup, readonly number[]>>>((acc, a) => {
@@ -590,7 +575,6 @@ function warmImage(rt: AssetRuntime, url: string): Promise<void> {
     const img = new Image()
     warmed.push(img)
     img.decoding = 'async'
-    // 透明物件图没有跨域需求，crossOrigin 留空以复用 <img> 的缓存键
     const t0 = performance.now()
     let done = false
 
@@ -622,8 +606,6 @@ function warmImage(rt: AssetRuntime, url: string): Promise<void> {
         rt.decodeMs = performance.now() - t1
         resolve()
       }
-      // 部分浏览器对游离节点的 decode() 会抛 EncodingError，
-      // 但 load 已成功说明位图可用，按成功处理即可。
       img.decode().then(finish, finish)
     }
 
@@ -633,8 +615,6 @@ function warmImage(rt: AssetRuntime, url: string): Promise<void> {
 
 /**
  * Loader 首屏真正用到的字面。
- * Ultra 是超粗板衬，回退栈里的 Playfair / serif 是细衬线，两者差距极大，
- * 换字的瞬间非常刺眼，所以必须点名等这一支。
  */
 const CRITICAL_FACES = ['400 1em Ultra', '300 1em Inter']
 
@@ -643,9 +623,6 @@ function warmFonts(rt: AssetRuntime): Promise<void> {
   const t0 = performance.now()
   rt.status = 'decoding'
   emit()
-  // 只等 document.fonts.ready 是不够的：还没有任何字面进入待加载队列时它会立刻
-  // resolve，于是这一格瞬间就满，但 Ultra 其实还在路上。先用 fonts.load() 把
-  // 关键字面显式拉起来，再等整体 ready，这一格才代表真实状态。
   const load = Promise.all(CRITICAL_FACES.map((f) => document.fonts.load(f)))
     .then(() => document.fonts.ready)
     .then(() => undefined)
@@ -660,7 +637,6 @@ function warmFonts(rt: AssetRuntime): Promise<void> {
 }
 
 async function runOne(rt: AssetRuntime) {
-  // 字体阶段本身已经带超时，重试没有意义，只会白白吃掉首屏预算
   const maxAttempts = rt.entry.decode === 'font-ready' ? 1 : MAX_ATTEMPTS
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -684,7 +660,6 @@ async function runOne(rt: AssetRuntime) {
     }
   }
 
-  // 重试用尽：先试 fallback，再按 onFail 决定是否需要提示用户
   if (!aborted && rt.entry.fallback && rt.entry.decode === 'img-decode') {
     try {
       await warmImage(rt, rt.entry.fallback)
@@ -742,7 +717,6 @@ export function blockingAssetsReady(): Promise<LoadSnapshot> {
 export function retryFailedAssets(): void {
   const broken = runtimes.filter((rt) => rt.status === 'failed')
   if (broken.length === 0) return
-  // 用户显式重试：解除硬预算，并给这批资源一个新的预算窗口
   aborted = false
   window.setTimeout(forceSettle, HARD_DEADLINE_MS)
   retryingCount += broken.length
@@ -760,7 +734,6 @@ export const FONT_STAGE_ID = 'type.display'
 
 /**
  * 展示字体是否已经可以用来排版（含超时降级）。
- * Loader 用它决定 WELCOME 什么时候上屏，避免细衬线回退跳成 Ultra。
  */
 export function isDisplayFontReady(snap: LoadSnapshot): boolean {
   const rt = snap.items.find((i) => i.entry.id === FONT_STAGE_ID)
@@ -807,11 +780,6 @@ function reportToConsole() {
   console.groupEnd()
 }
 
-/**
- * 清单登记的体积/版本会随素材重新压制而过期，进度加权就会失真。
- * 用 Resource Timing 的真实 encodedBodySize 对账，偏差超过 5% 就点名，
- * 提示按文件头的命令重新生成 bytes 和 version。零额外请求。
- */
 function reportSizeDrift() {
   if (typeof performance === 'undefined' || !performance.getEntriesByType) return
   const seen = new Map<string, number>()
@@ -828,7 +796,6 @@ function reportSizeDrift() {
   for (const a of ASSET_MANIFEST) {
     if (a.kind !== 'image') continue
     check(a.url, a.bytes)
-    // 派生档位也要对账：srcset 实际取的往往是变体而不是原图
     for (const v of a.variants) check(v.url, v.bytes)
   }
   if (drift.length > 0) {
@@ -838,13 +805,6 @@ function reportSizeDrift() {
   }
 }
 
-/**
- * 跨模块契约检查：imageSources.ts 的 workImage() 自己拼 srcset，
- * 那份宽度表和本清单是两处独立的真相，改了一处忘了另一处就会请求到 404。
- * 这里把它真实生成的每个 URL 拿来和清单对一遍。
- *
- * 用动态 import 是为了不把作品页模块拽进主包；生产构建里整段是死代码。
- */
 async function auditWorkImageSources(): Promise<void> {
   try {
     const { workImage } = await import('../components/work/imageSources')
@@ -872,10 +832,6 @@ async function auditWorkImageSources(): Promise<void> {
   }
 }
 
-/**
- * 校验 index.html 的 preload 与清单是否一致，并确认 URL 真的返回图片
- * （SPA fallback 会用 HTML 冒充 200）。
- */
 export async function auditPreloadLinks(): Promise<void> {
   if (typeof document === 'undefined') return
   const declared = new Set(
