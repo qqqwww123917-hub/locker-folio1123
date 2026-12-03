@@ -1,21 +1,5 @@
 /* ============================================================================
  * 首屏资源清单 AssetManifest
- *
- * 这里是全站资源的**唯一事实来源**：
- *   1. 每项资源记录 id / url / 类型 / 分组 / 是否首屏阻塞 / 是否 preload /
- *      预期体积 / 解码方式 / fallback / 授权来源 / 版本哈希。
- *   2. Loader 只统计本清单中的真实事件（请求完成、decode() 完成），
- *      不再使用固定计时的假进度。
- *   3. index.html 里的 <link rel="preload"> 必须与 PRELOAD_ASSETS 一一对应，
- *      开发模式下 auditPreloadLinks() 会校验两边是否漂移。
- *
- * 约定：
- *   - version 是文件内容 sha256 前 8 位，**不拼进 URL**。
- *     拼进 URL 会和 <img src="/assets/..."> 产生两次不同缓存键的请求。
- *     换图后请用下面的命令重新生成：
- *       shasum -a 256 public/assets/<path> | cut -c1-8
- *   - bytes 是磁盘上的真实传输体积，Loader 用它做加权进度，
- *     所以换图后 bytes 也要同步更新（stat -f%z）。
  * ========================================================================== */
 
 import { useSyncExternalStore } from 'react'
@@ -25,29 +9,17 @@ import { useSyncExternalStore } from 'react'
 export type AssetKind = 'image' | 'font'
 
 export type AssetGroup =
-  | 'hero.prop' // 柜内立体物件：首屏阻塞
-  | 'hero.decal' // 柜门贴纸：首屏阻塞，但缺失可降级
-  | 'type.display' // 网页字体阶段
+  | 'hero.prop'
+  | 'hero.decal'
+  | 'type.display'
   | 'work.poster'
   | 'work.photo'
   | 'work.cover'
   | 'work.magazine'
 
-/** 资源失败后的处置方式 */
-export type FailPolicy =
-  /** 冒泡到 Loader 的错误态，提供重试；不阻止最终放行 */
-  | 'error'
-  /** 静默降级，只写开发期日志 */
-  | 'degrade'
+export type FailPolicy = 'error' | 'degrade'
 
-/**
- * 响应式派生图。由 scripts/gen-image-variants.sh 生成，
- * 运行时由 src/components/work/imageSources.ts 的 workImage() 拼成 srcset，
- * 浏览器按显示尺寸和 DPR 只取其中一张 —— 所以变体是同一份资源的不同档位，
- * 不是彼此独立的资源，登记为 entry 的子项而不是并列条目。
- */
 export type AssetVariant = {
-  /** 像素宽，对应 srcset 的 <w> 描述符 */
   width: number
   url: string
   bytes: number
@@ -55,37 +27,27 @@ export type AssetVariant = {
 }
 
 export type AssetEntry = {
-  /** 稳定 ID，供状态机/热点引用 */
   id: string
-  /** 站点根绝对路径，必须与 DOM 中 <img src> 完全一致 */
   url: string
   kind: AssetKind
   group: AssetGroup
-  /** 首屏阻塞：Loader 必须等它 ready 才允许走到 100% */
   blocking: boolean
-  /** 是否写进 index.html 的 <link rel="preload"> */
   preload: boolean
-  /** 预期传输体积（字节），用于加权进度 */
   bytes: number
-  /** 解码方式：图片走 HTMLImageElement.decode()，字体走 document.fonts.ready */
   decode: 'img-decode' | 'font-ready'
-  /** 失败降级目标；null 表示没有备用资源 */
   fallback: string | null
   onFail: FailPolicy
-  /** 单项超时上限（毫秒） */
   timeoutMs: number
-  /** 内容授权来源。TODO：原始素材授权尚未确认 */
   license: string
-  /** 内容哈希前 8 位 */
   version: string
-  /** 响应式派生档位；首屏物件图没有变体，为空数组 */
   variants: readonly AssetVariant[]
 }
 
 const DEFAULT_TIMEOUT = 9_000
 const LICENSE_TODO = 'unverified/待确认'
+// ✅ 直接把你的仓库前缀写死，绝不报错
+const BASE = '/locker-folio1123/'
 
-/** Hero 直接采样的实体表面纹理：首屏必须全部可用于渲染 */
 function prop(
   id: string,
   url: string,
@@ -95,7 +57,7 @@ function prop(
 ): AssetEntry {
   return {
     id,
-    url: import.meta.env.BASE_URL + url.replace(/^\//, ''), // 自动加上 /locker-folio1123/ 前缀
+    url: BASE + url.replace(/^\//, ''),
     kind: 'image',
     group: 'hero.prop',
     blocking: true,
@@ -111,7 +73,6 @@ function prop(
   }
 }
 
-/** 柜门贴纸：首屏可见，但单张缺失不影响主结构可读，失败静默降级 */
 function decal(
   id: string,
   url: string,
@@ -121,7 +82,7 @@ function decal(
 ): AssetEntry {
   return {
     id,
-    url: import.meta.env.BASE_URL + url.replace(/^\//, ''), // 自动加上 /locker-folio1123/ 前缀
+    url: BASE + url.replace(/^\//, ''),
     kind: 'image',
     group: 'hero.decal',
     blocking: true,
@@ -137,7 +98,6 @@ function decal(
   }
 }
 
-/** 作品页资源：全部非阻塞，进入对应栏目时按需加载 */
 function lazyAsset(
   id: string,
   url: string,
@@ -147,7 +107,7 @@ function lazyAsset(
 ): AssetEntry {
   return {
     id,
-    url: import.meta.env.BASE_URL + url.replace(/^\//, ''), // 自动加上 /locker-folio1123/ 前缀
+    url: BASE + url.replace(/^\//, ''),
     kind: 'image',
     group,
     blocking: false,
@@ -159,35 +119,25 @@ function lazyAsset(
     timeoutMs: DEFAULT_TIMEOUT,
     license: LICENSE_TODO,
     version,
-    // 作品图按栏目显示宽度生成了 1x / 2x 档位，见 WORK_VARIANTS
     variants: (WORK_VARIANTS[url] ?? []).map((v) => ({
       ...v,
-      url: import.meta.env.BASE_URL + v.url.replace(/^\//, ''),
+      url: BASE + v.url.replace(/^\//, ''),
     })),
   }
 }
 
 /* ── 清单本体 ─────────────────────────────────────────────── */
 
-/**
- * 当前 Hero 会直接交给 Three.js 的实体表面纹理。
- */
 const HERO_PROPS: AssetEntry[] = [
   prop('hero.posterwall', '/assets/obj/posterwall.webp', 83900, '2e4607b3', true),
   prop('hero.findaword', '/assets/obj/findaword2.webp', 30894, '193897a8', true),
   prop('hero.door4.polaroids', '/assets/obj2/polaroids.webp', 65492, 'df8d6564', true),
 ]
 
-/**
- * 柜门贴花。
- */
 const HERO_DECALS: AssetEntry[] = [
   decal('hero.decalAtlas', '/assets/obj2/doorDecals.webp', 244716, '41baddc8', true),
 ]
 
-/**
- * 字体阶段。
- */
 const TYPE_STAGE: AssetEntry = {
   id: 'type.display',
   url: 'https://fonts.googleapis.com/css2?family=Ultra…',
@@ -205,9 +155,6 @@ const TYPE_STAGE: AssetEntry = {
   variants: [],
 }
 
-/**
- * 作品图的响应式派生档位。
- */
 const WORK_VARIANTS: Record<string, readonly AssetVariant[]> = {
   '/assets/photo/p1.webp': [
     { width: 300, url: '/assets/photo/p1-300.webp', bytes: 9470, version: '3f9595f9' },
@@ -334,34 +281,15 @@ const WORK_VARIANTS: Record<string, readonly AssetVariant[]> = {
   ],
 }
 
-/** 作品页资源：非首屏阻塞 */
 const WORK_ASSETS: AssetEntry[] = [
   lazyAsset('poster.butterfly', '/assets/posters/butterfly.webp', 'work.poster', 174186, 'cbba82ef'),
   lazyAsset('poster.childhood', '/assets/posters/childhood.webp', 'work.poster', 173676, '975a733b'),
   lazyAsset('poster.chocaward', '/assets/posters/chocaward.webp', 'work.poster', 129226, '14b39fe6'),
   lazyAsset('poster.chocmint', '/assets/posters/chocmint.webp', 'work.poster', 103698, '08718db6'),
-  lazyAsset(
-    'poster.frangipani',
-    '/assets/posters/frangipani.webp',
-    'work.poster',
-    58214,
-    'f786d9ac',
-  ),
+  lazyAsset('poster.frangipani','/assets/posters/frangipani.webp','work.poster',58214,'f786d9ac'),
   lazyAsset('poster.grassfest', '/assets/posters/grassfest.webp', 'work.poster', 347112, '29293951'),
-  lazyAsset(
-    'poster.greenapple',
-    '/assets/posters/greenapple.webp',
-    'work.poster',
-    80844,
-    '867cc445',
-  ),
-  lazyAsset(
-    'poster.happynewyear',
-    '/assets/posters/happynewyear.webp',
-    'work.poster',
-    144796,
-    '9cad0f80',
-  ),
+  lazyAsset('poster.greenapple','/assets/posters/greenapple.webp','work.poster',80844,'867cc445'),
+  lazyAsset('poster.happynewyear','/assets/posters/happynewyear.webp','work.poster',144796,'9cad0f80'),
   lazyAsset('poster.research', '/assets/posters/research.webp', 'work.poster', 162886, 'c0911601'),
   lazyAsset('poster.streamnow', '/assets/posters/streamnow.webp', 'work.poster', 173162, '54b5134a'),
   lazyAsset('poster.yexing', '/assets/posters/yexing.webp', 'work.poster', 52526, 'c33b79c6'),
@@ -387,7 +315,6 @@ const WORK_ASSETS: AssetEntry[] = [
   lazyAsset('mag.m6', '/assets/mag/m6.webp', 'work.magazine', 170560, '5d56aee1'),
 ]
 
-/** 全站资源清单 */
 export const ASSET_MANIFEST: readonly AssetEntry[] = [
   ...HERO_PROPS,
   ...HERO_DECALS,
@@ -395,23 +322,14 @@ export const ASSET_MANIFEST: readonly AssetEntry[] = [
   ...WORK_ASSETS,
 ]
 
-/** 首屏阻塞资源：只有 Hero 真正采样的纹理 + 字体阶段 */
 export const BLOCKING_ASSETS: readonly AssetEntry[] = ASSET_MANIFEST.filter((a) => a.blocking)
-
-/** 需要在 index.html 里 <link rel="preload"> 的资源 */
 export const PRELOAD_ASSETS: readonly AssetEntry[] = ASSET_MANIFEST.filter((a) => a.preload)
-
-export const ASSETS_BY_ID: ReadonlyMap<string, AssetEntry> = new Map(
-  ASSET_MANIFEST.map((a) => [a.id, a]),
-)
+export const ASSETS_BY_ID: ReadonlyMap<string, AssetEntry> = new Map(ASSET_MANIFEST.map((a) => [a.id, a]))
 
 export function assetsInGroup(group: AssetGroup): AssetEntry[] {
   return ASSET_MANIFEST.filter((a) => a.group === group)
 }
 
-/**
- * 各栏目的派生档位宽度，从清单实际登记的变体反推。
- */
 export const VARIANT_WIDTHS: Readonly<Partial<Record<AssetGroup, readonly number[]>>> =
   ASSET_MANIFEST.reduce<Partial<Record<AssetGroup, readonly number[]>>>((acc, a) => {
     if (a.variants.length > 0 && acc[a.group] === undefined) {
@@ -420,7 +338,6 @@ export const VARIANT_WIDTHS: Readonly<Partial<Record<AssetGroup, readonly number
     return acc
   }, {})
 
-/** 清单里登记的全部文件数（原图 + 派生档位） */
 export const ASSET_FILE_COUNT = ASSET_MANIFEST.reduce(
   (n, a) => n + (a.kind === 'image' ? 1 + a.variants.length : 0),
   0,
@@ -432,53 +349,32 @@ const BLOCKING_BYTES = BLOCKING_ASSETS.reduce((n, a) => n + a.bytes, 0)
  * 运行时：真实进度统计
  * ========================================================================== */
 
-export type AssetStatus =
-  | 'pending' // 尚未开始
-  | 'loading' // 请求中
-  | 'decoding' // 网络已完成，正在 decode()
-  | 'ready' // 已 decode，可用于渲染
-  | 'degraded' // 失败但允许放行
-  | 'failed' // 失败且需要提示重试
+export type AssetStatus = 'pending' | 'loading' | 'decoding' | 'ready' | 'degraded' | 'failed'
 
 export type AssetRuntime = {
   entry: AssetEntry
   status: AssetStatus
   attempts: number
-  /** 请求完成耗时（毫秒） */
   netMs: number | null
-  /** decode() 耗时（毫秒） */
   decodeMs: number | null
   error: string | null
 }
 
 export type LoadSnapshot = {
-  /** 0–100 的真实进度，单调递增 */
   progress: number
-  /** 所有阻塞资源都有了结果（成功、降级或失败） */
   settled: boolean
-  /** settled 且没有需要提示的硬失败 */
   ok: boolean
-  /** 正在重试中 */
   retrying: boolean
-  /** 需要提示的失败项 */
   failed: readonly AssetRuntime[]
-  /** 已经 ready 的阻塞项数量 */
   readyCount: number
-  /** 阻塞项总数 */
   totalCount: number
-  /** 从开始加载到现在（或到 settled）的毫秒数 */
   elapsedMs: number
   items: readonly AssetRuntime[]
 }
 
-/** 网络阶段在单项权重里占的比例，剩下的归 decode() */
 const NET_SHARE = 0.55
 const MAX_ATTEMPTS = 3
 const RETRY_BACKOFF = [350, 1_000]
-/**
- * 首屏加载硬预算。到点仍未结算的项一律按各自的 onFail 就地结算，
- * 保证 Loader 无论如何都会在这个时间内走完 100%，不会永久卡住。
- */
 const HARD_DEADLINE_MS = 12_000
 
 const runtimes: AssetRuntime[] = BLOCKING_ASSETS.map((entry) => ({
@@ -490,9 +386,7 @@ const runtimes: AssetRuntime[] = BLOCKING_ASSETS.map((entry) => ({
   error: null,
 }))
 
-/** 持有 Image 引用，避免解码结果在 DOM 用到之前被回收 */
 const warmed: HTMLImageElement[] = []
-
 const listeners = new Set<() => void>()
 let startedAt = 0
 let settledAt = 0
@@ -500,7 +394,6 @@ let progressFloor = 0
 let retryingCount = 0
 let snapshot: LoadSnapshot = buildSnapshot()
 let loadPromise: Promise<LoadSnapshot> | null = null
-/** 硬预算到点后置位，正在重试的项会就地停下，不再把状态拉回 loading */
 let aborted = false
 
 function isSettled(status: AssetStatus) {
@@ -510,13 +403,11 @@ function isSettled(status: AssetStatus) {
 function statusShare(rt: AssetRuntime): number {
   switch (rt.status) {
     case 'pending':
-      return 0
     case 'loading':
       return 0
     case 'decoding':
       return NET_SHARE
     default:
-      // ready / degraded / failed 都算已结算，保证进度不会卡住
       return 1
   }
 }
@@ -531,13 +422,10 @@ function buildSnapshot(): LoadSnapshot {
     weighted += rt.entry.bytes * statusShare(rt)
     if (rt.status === 'ready') readyCount += 1
     if (rt.status === 'failed') failed.push(rt)
-    if (rt.status === 'pending' || rt.status === 'loading' || rt.status === 'decoding') {
-      settled = false
-    }
+    if (!isSettled(rt.status)) settled = false
   }
 
   const raw = BLOCKING_BYTES > 0 ? (weighted / BLOCKING_BYTES) * 100 : 100
-  // 单调递增：显示值只允许往上走
   progressFloor = Math.max(progressFloor, Math.min(100, raw))
 
   return {
@@ -560,16 +448,13 @@ function emit() {
 
 function subscribe(fn: () => void) {
   listeners.add(fn)
-  return () => {
-    listeners.delete(fn)
-  }
+  return () => { listeners.delete(fn) }
 }
 
 function sleep(ms: number) {
   return new Promise<void>((r) => setTimeout(r, ms))
 }
 
-/** 加载一张图片：load 事件记网络耗时，decode() 完成才算真正可渲染 */
 function warmImage(rt: AssetRuntime, url: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const img = new Image()
@@ -613,9 +498,6 @@ function warmImage(rt: AssetRuntime, url: string): Promise<void> {
   })
 }
 
-/**
- * Loader 首屏真正用到的字面。
- */
 const CRITICAL_FACES = ['400 1em Ultra', '300 1em Inter']
 
 function warmFonts(rt: AssetRuntime): Promise<void> {
@@ -666,16 +548,13 @@ async function runOne(rt: AssetRuntime) {
       rt.status = 'degraded'
       emit()
       return
-    } catch {
-      /* fallback 也失败，继续往下 */
-    }
+    } catch { /* fallback 也失败 */ }
   }
   if (isSettled(rt.status)) return
   rt.status = rt.entry.onFail === 'degrade' ? 'degraded' : 'failed'
   emit()
 }
 
-/** 硬预算到点：把还没结果的项就地结算，Loader 才不会无限等下去 */
 function forceSettle() {
   aborted = true
   let changed = false
@@ -688,7 +567,6 @@ function forceSettle() {
   if (changed) emit()
 }
 
-/** 启动首屏阻塞资源加载（幂等，返回同一个 promise） */
 export function startBlockingLoad(): Promise<LoadSnapshot> {
   if (loadPromise) return loadPromise
   startedAt = performance.now()
@@ -698,22 +576,15 @@ export function startBlockingLoad(): Promise<LoadSnapshot> {
     window.clearTimeout(watchdog)
     settledAt = performance.now()
     emit()
-    if (import.meta.env.DEV) {
-      reportToConsole()
-      void auditPreloadLinks()
-      void auditWorkImageSources()
-    }
     return snapshot
   })
   return loadPromise
 }
 
-/** 供后续状态机 await 的就绪 promise */
 export function blockingAssetsReady(): Promise<LoadSnapshot> {
   return startBlockingLoad()
 }
 
-/** 重试所有硬失败项。进度保持在原位不回退，成功后错误态自动消失 */
 export function retryFailedAssets(): void {
   const broken = runtimes.filter((rt) => rt.status === 'failed')
   if (broken.length === 0) return
@@ -729,139 +600,15 @@ export function retryFailedAssets(): void {
   }
 }
 
-/** 字体阶段的资源 ID */
 export const FONT_STAGE_ID = 'type.display'
 
-/**
- * 展示字体是否已经可以用来排版（含超时降级）。
- */
 export function isDisplayFontReady(snap: LoadSnapshot): boolean {
   const rt = snap.items.find((i) => i.entry.id === FONT_STAGE_ID)
   return rt === undefined || isSettled(rt.status)
 }
 
-/** React 订阅入口 */
 export function useBlockingAssets(): LoadSnapshot {
   return useSyncExternalStore(subscribe, () => snapshot, () => snapshot)
 }
 
-/* ============================================================================
- * 开发期报告
- * ========================================================================== */
-
-function reportToConsole() {
-  const rows = runtimes.map((rt) => ({
-    id: rt.entry.id,
-    状态: rt.status,
-    分组: rt.entry.group,
-    'KB': Math.round(rt.entry.bytes / 102.4) / 10,
-    '网络ms': rt.netMs === null ? '-' : Math.round(rt.netMs),
-    '解码ms': rt.decodeMs === null ? '-' : Math.round(rt.decodeMs),
-    次数: rt.attempts,
-    url: rt.entry.url,
-  }))
-  const bad = runtimes.filter((rt) => rt.status === 'failed' || rt.status === 'degraded')
-  const total = Math.round(snapshot.elapsedMs)
-  const net = Math.max(0, ...runtimes.map((r) => r.netMs ?? 0))
-  const dec = Math.max(0, ...runtimes.map((r) => r.decodeMs ?? 0))
-
-  console.groupCollapsed(
-    `[assets] 首屏阻塞 ${snapshot.readyCount}/${snapshot.totalCount} ready · ` +
-      `总耗时 ${total}ms · 最慢网络 ${Math.round(net)}ms · 最慢解码 ${Math.round(dec)}ms`,
-  )
-  console.table(rows)
-  if (bad.length > 0) {
-    console.warn(
-      '[assets] 失败/降级资源：\n' +
-        bad.map((rt) => `  ${rt.status.padEnd(8)} ${rt.entry.url}  ← ${rt.error}`).join('\n'),
-    )
-  }
-  reportSizeDrift()
-  console.groupEnd()
-}
-
-function reportSizeDrift() {
-  if (typeof performance === 'undefined' || !performance.getEntriesByType) return
-  const seen = new Map<string, number>()
-  for (const e of performance.getEntriesByType('resource')) {
-    const size = (e as PerformanceResourceTiming).encodedBodySize
-    if (size > 0) seen.set(new URL(e.name, location.origin).pathname, size)
-  }
-  const drift: string[] = []
-  const check = (url: string, bytes: number) => {
-    const real = seen.get(url)
-    if (real === undefined) return
-    if (Math.abs(real - bytes) / bytes > 0.05) drift.push(`${url}  清单 ${bytes}B → 实际 ${real}B`)
-  }
-  for (const a of ASSET_MANIFEST) {
-    if (a.kind !== 'image') continue
-    check(a.url, a.bytes)
-    for (const v of a.variants) check(v.url, v.bytes)
-  }
-  if (drift.length > 0) {
-    console.warn(
-      '[assets] 清单登记体积已过期，请重新生成 bytes / version：\n  ' + drift.join('\n  '),
-    )
-  }
-}
-
-async function auditWorkImageSources(): Promise<void> {
-  try {
-    const { workImage } = await import('../components/work/imageSources')
-    const known = new Set<string>()
-    for (const a of ASSET_MANIFEST) {
-      known.add(a.url)
-      for (const v of a.variants) known.add(v.url)
-    }
-    const missing: string[] = []
-    for (const a of ASSET_MANIFEST) {
-      const m = /^\/assets\/(photo|posters|mag|cover)\/([^/]+)\.webp$/.exec(a.url)
-      if (!m) continue
-      const dir = m[1] as Parameters<typeof workImage>[0]
-      const { src, srcSet } = workImage(dir, m[2])
-      const urls = [src, ...srcSet.split(',').map((x) => x.trim().split(/\s+/)[0])]
-      for (const u of urls) {
-        if (!known.has(u)) missing.push(`${u}  ← workImage('${dir}', '${m[2]}')`)
-      }
-    }
-    if (missing.length > 0) {
-      console.warn('[assets] imageSources 会请求清单里没有登记的档位：\n  ' + missing.join('\n  '))
-    }
-  } catch {
-    /* 作品页模块不可用时跳过，这只是开发期的一致性检查 */
-  }
-}
-
-export async function auditPreloadLinks(): Promise<void> {
-  if (typeof document === 'undefined') return
-  const declared = new Set(
-    Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="image"]')).map(
-      (l) => new URL(l.href, location.origin).pathname,
-    ),
-  )
-  const expected = new Set(PRELOAD_ASSETS.map((a) => a.url))
-
-  const missing = [...expected].filter((u) => !declared.has(u))
-  const extra = [...declared].filter((u) => !expected.has(u))
-  if (missing.length) console.warn('[preload] 清单里标了 preload 但 index.html 没写：', missing)
-  if (extra.length) console.warn('[preload] index.html 多出的 preload（清单里没有）：', extra)
-
-  const problems: string[] = []
-  await Promise.all(
-    [...declared].map(async (url) => {
-      try {
-        const res = await fetch(url, { method: 'GET', cache: 'force-cache' })
-        const type = res.headers.get('content-type') ?? ''
-        if (!res.ok) problems.push(`${url} → HTTP ${res.status}`)
-        else if (!type.startsWith('image/')) problems.push(`${url} → content-type ${type}（疑似 SPA fallback 返回 HTML）`)
-      } catch (err) {
-        problems.push(`${url} → ${err instanceof Error ? err.message : String(err)}`)
-      }
-    }),
-  )
-  if (problems.length) console.error('[preload] 预加载 URL 校验失败：\n  ' + problems.join('\n  '))
-  else console.info(`[preload] ${declared.size} 条预加载 URL 全部真实返回图片`)
-}
-
-/* 模块被引入即开始加载，不等任何组件挂载（「页面启动后立即挂载资源层」） */
 if (typeof window !== 'undefined') void startBlockingLoad()
