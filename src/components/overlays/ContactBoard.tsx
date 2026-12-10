@@ -127,7 +127,7 @@ function reduce(state: Board, action: Action): Board {
 export default function ContactBoard() {
   const [board, dispatch] = useReducer(reduce, initial)
   // 👇 👇 👇 注意：把你自己的 Formspree ID 填在这里！ 👇 👇 👇
-  const [formState, submitToFormspree] = useForm('YOUR_FORM_ID') 
+  const [formState, submitToFormspree] = useForm('xrpkejql') 
   
   const taRef = useRef<HTMLTextAreaElement>(null)
   const corkRef = useRef<HTMLDivElement>(null)
