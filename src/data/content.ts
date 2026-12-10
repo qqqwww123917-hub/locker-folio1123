@@ -261,7 +261,8 @@ export const WEBSITES = [
 export const NOTE_COLORS = ['#cfe0c3', '#f0e6a8', '#e8b7b7', '#a9c9dd', '#e5cfe0', '#d8cdb8']
 
 export const SEED_NOTES = [
-  { id: 's1', text: 'Hello! 欢迎来到我的储物柜。', color: '#cfe0c3', x: 14, y: 42, rot: -2 },
-  { id: 's2', text: 'Design is Life.', color: '#f0e6a8', x: 70, y: 12, rot: 3 },
-  { id: 's3', text: '联系我！', color: '#e8b7b7', x: 80, y: 33, rot: -3 },
+  // 注意这里加了 own: true，强行让它显示
+  { id: 's1', text: 'Hello! 欢迎来到我的储物柜。', color: '#cfe0c3', x: 14, y: 42, rot: -2, own: true }, 
+  { id: 's2', text: 'Design is Life.', color: '#f0e6a8', x: 70, y: 12, rot: 3, own: true },
+  { id: 's3', text: '联系我！', color: '#e8b7b7', x: 80, y: 33, rot: -3, own: true },
 ]
