@@ -45,7 +45,7 @@ export const ABOUT = {
   phone: '(+86)13312809736',
   stampTop: 'CERTIFIED',
   stampMid: 'Victoria',
-  stampRing: 'PERSONAL PORTFOLIO · xxx ·',
+  stampRing: 'PERSONAL PORTFOLIO · Let’s connect ·',
   footL: 'IN MY CREATIVE ERA',
   footR: 'PERSONAL DESIGN PORTFOLIO · 2026',
 }
