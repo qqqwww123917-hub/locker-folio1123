@@ -29,7 +29,7 @@ export const NAV = [
 /* ── ABOUT：工牌 ─────────────────────────────────────── */
 export const ABOUT = {
   cardNo: 'NO. xxx',
-  title: ['BASIC', 'INFORMATION'],
+  title: ['Basic', 'Information'],
   titleCn: '个人简介',
   sub: 'PERSONAL PORTFOLIO ID CARD',
   fields: [
