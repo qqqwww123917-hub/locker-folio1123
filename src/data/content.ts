@@ -37,6 +37,7 @@ export const ABOUT = {
     { k: 'GENDER / 性别', v: '女' },
     { k: 'AGE / 年龄', v: '20' },
     { k: 'CLASS / 班级', v: '元培学院2024级' },
+    { k: 'SCHOOL / 学校', v: '北京大学' },
     { k: 'EDUCATION / 学历', v: '本科' },
     { k: 'MAJOR / 专业', v: '新闻与传播广告学方向' },
   ],
