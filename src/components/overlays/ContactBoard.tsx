@@ -1,4 +1,5 @@
 import { useReducer, useRef } from 'react'
+import { useForm } from '@formspree/react' // 👈 新增：引入 Formspree
 import { NOTE_COLORS, SEED_NOTES } from '../../data/content'
 import CloseButton from './CloseButton'
 import ContactTypewriter from './ContactTypewriter'
@@ -69,10 +70,6 @@ const initial: Board = {
 
 /**
  * 便签板事务。
- *
- * “编号递增 + 输入清空 + 新便签出现” 全部发生在同一次 reducer 调用里，
- * 编号只从 `state.seq` 取。React 会把连续派发的 action 串行地喂给 reducer，
- * 所以快速连续提交也不会两张便签拿到同一个编号 —— 换成读闭包里的 seq 就会。
  */
 function reduce(state: Board, action: Action): Board {
   switch (action.type) {
@@ -100,7 +97,7 @@ function reduce(state: Board, action: Action): Board {
         notes: [...state.notes, note],
         draft: '',
         fresh: id,
-        status: `便签 ${String(no).padStart(3, '0')} 已钉在软木板上，仅保存在本机。`,
+        status: `便签 ${String(no).padStart(3, '0')} 已钉在软木板上。`,
       }
     }
 
@@ -126,25 +123,30 @@ function reduce(state: Board, action: Action): Board {
   }
 }
 
-/** CONTACT —— 软木板 + 打字机留言（纯本地演示，不发送到任何服务端） */
+/** CONTACT —— 软木板 + 打字机留言 */
 export default function ContactBoard() {
   const [board, dispatch] = useReducer(reduce, initial)
+  // 👇 👇 👇 注意：把你自己的 Formspree ID 填在这里！ 👇 👇 👇
+  const [formState, submitToFormspree] = useForm('YOUR_FORM_ID') 
+  
   const taRef = useRef<HTMLTextAreaElement>(null)
   const corkRef = useRef<HTMLDivElement>(null)
 
-  const pin = () => {
+  // 修改了 pin 函数，在生成本地便签前，先发送邮件
+  const pin = async () => {
     if (!board.draft.trim()) {
       taRef.current?.focus()
       return
     }
+
+    // 1. 发送留言到你的邮箱
+    await submitToFormspree({ message: board.draft, date: new Date().toLocaleString() })
+    
+    // 2. 在本机生成一张便利贴
     dispatch({ type: 'pin' })
     taRef.current?.focus()
   }
 
-  /**
-   * 把一张便签移到新的百分比位置，并夹在软木板范围内。
-   * 便签是旋转过的，边界要按旋转后的外接盒算，否则贴边时角会被软木板裁掉。
-   */
   const moveTo = (el: HTMLElement, note: Note, x: number, y: number) => {
     const cork = corkRef.current
     if (!cork) return
@@ -154,7 +156,6 @@ export default function ContactBoard() {
     const rad = (note.rot * Math.PI) / 180
     const cos = Math.abs(Math.cos(rad))
     const sin = Math.abs(Math.sin(rad))
-    // 旋转外接盒相对布局盒在每一侧多出来的量
     const padX = (w * cos + h * sin - w) / 2
     const padY = (w * sin + h * cos - h) / 2
     const minX = (padX / cr.width) * 100
@@ -177,9 +178,7 @@ export default function ContactBoard() {
     const startY = e.clientY
     try {
       el.setPointerCapture(e.pointerId)
-    } catch {
-      // 合成事件没有真实指针时会抛错，不影响后面的监听
-    }
+    } catch {}
     el.focus({ preventScroll: true })
 
     const onMove = (ev: PointerEvent) => {
@@ -248,7 +247,6 @@ export default function ContactBoard() {
                 className="cb__note"
                 data-fresh={board.fresh === n.id ? '' : undefined}
                 data-own={n.own || undefined}
-                // 装饰性的初始便签不进入无障碍树，也不占 Tab 顺序
                 aria-hidden={n.own ? undefined : true}
                 role={n.own ? 'group' : undefined}
                 aria-roledescription={n.own ? '便签' : undefined}
@@ -269,7 +267,8 @@ export default function ContactBoard() {
                 }}
               >
                 <span className="cb__pin" aria-hidden />
-                <p>{n.text}</p>
+                {/* 强制显示文字 */}
+                <p style={{ color: '#333', fontSize: '14px', opacity: 1, visibility: 'visible' }}>{n.text}</p>
                 {n.own && (
                   <button
                     type="button"
@@ -287,12 +286,10 @@ export default function ContactBoard() {
               </div>
             ))}
 
-            {/* 打字机：柜门里那台真实网格，无 WebGL 时自动退回 CSS 平面画 */}
             <div className="cb__machine" aria-hidden>
               <ContactTypewriter />
             </div>
 
-            {/* 打字机里的信纸 */}
             <form
               className="cb__paper"
               onSubmit={(e) => {
@@ -322,13 +319,10 @@ export default function ContactBoard() {
               />
               <span className="cb__paperFoot">
                 <span className="cb__kbd">⌘ / Ctrl + Enter</span>
-                <button type="submit" className="cb__submit">
-                  TYPE NOTE
+                {/* 发送时按钮会变成“发送中...”，防止连续点击 */}
+                <button type="submit" className="cb__submit" disabled={formState.submitting}>
+                  {formState.submitting ? '发送中...' : 'TYPE NOTE'}
                 </button>
-              </span>
-              {/* 没有后端，界面必须说清楚这是本地演示，不能假装已经发出去了 */}
-              <span className="cb__demo">
-                本地演示 · 便签只留在这台设备的当前页面，不会发送给任何人
               </span>
             </form>
           </div>
