@@ -36,3 +36,4 @@ jobs:
           path: './dist'
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
+Fix deploy error
