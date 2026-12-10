@@ -3,7 +3,7 @@ import { type CSSProperties } from 'react'
 export default function Avatar({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
     <img
-      src={`${import.meta.env.BASE_URL}assets/my_avatar.webp`} // 👈 注意这里的文件名要和你的图片一模一样
+      src={`${import.meta.env.BASE_URL}assets/avatar.jpg.jpg`}
       className={className}
       style={{
         width: '100%',
