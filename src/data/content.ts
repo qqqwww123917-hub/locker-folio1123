@@ -102,6 +102,58 @@ export const SKILLS: SkillCard[] = [
   },
 ]
 
+/* ── SELECTED WORK：四个文件夹 ───────────────────────── */
+export const FOLDERS = [
+  {
+    id: 'video',
+    en: ['VIDEO'],
+    cn: '影像作品',
+    bg: '#0b0b0d',
+    fg: '#e0322a',
+    cnFg: '#e0322a',
+    x: -30,
+    y: 12,
+    rot: -6,
+    z: 1,
+  },
+  {
+    id: 'design',
+    en: ['DESIGN'],
+    cn: '视觉类设计',
+    bg: '#c8f322',
+    fg: '#1b28d8',
+    cnFg: '#1b28d8',
+    x: 0,
+    y: 0,
+    rot: -7,
+    z: 3,
+  },
+  {
+    id: 'photograph',
+    en: ['PHOTO', 'GRAPH'],
+    cn: '摄影作品',
+    bg: '#1b28d8',
+    fg: '#c8f322',
+    cnFg: '#ffffff',
+    x: 30,
+    y: -18,
+    rot: 3,
+    z: 2,
+  },
+  {
+    id: 'website',
+    en: ['WEBSITE', '&', 'WRITING'],
+    cn: '文字作品',
+    bg: '#f8f8f6',
+    fg: '#14161a',
+    cnFg: '#14161a',
+    x: 22,
+    y: 20,
+    rot: 2,
+    z: 2,
+  },
+] as const
+
 /* ── DESIGN › 01 POSTERS ─────────────────────────────── */
 export const POSTERS = [
   { src: 'greenapple', title: 'GREEN APPLE' },
