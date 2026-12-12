@@ -61,7 +61,6 @@ export type SkillCard = {
 }
 
 export const SKILLS: SkillCard[] = [
- export const SKILLS: SkillCard[] = [
   {
     no: '01',
     kicker: '01 / EDUCATION',
@@ -105,6 +104,7 @@ export const SKILLS: SkillCard[] = [
     fg: '#14161a',
   },
 ]
+
 /* ── DESIGN › 01 POSTERS ─────────────────────────────── */
 export const POSTERS = [
   { src: 'greenapple', title: 'GREEN APPLE' },
