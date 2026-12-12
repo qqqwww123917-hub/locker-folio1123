@@ -1,4 +1,4 @@
-/* 站点全部文案与作品数据 —— 与参考逐帧核对整理 */
+/* 站点全部文案与作品数据 */
 
 export const SITE = {
   owner: 'AVA LI',
@@ -6,10 +6,7 @@ export const SITE = {
   year: '2026',
 }
 
-/* ── 出处与源码 ───────────────────────────────────────
- * 本站是对小红书博主 momo 的 Locker 个人网站的复刻练习：视觉创意归原作者，
- * 这条出处要一直挂在页面上（左下角 Credit 组件），不是只写在 README 里。
- * repoUrl 是开源仓库地址，换仓库时只改这一处。 */
+/* ── 出处与源码 ─────────────────────────────────────── */
 export const CREDIT = {
   author: 'momo',
   platform: '小红书',
@@ -36,12 +33,12 @@ export const ABOUT = {
     { k: 'NAME / 姓名', v: 'abc' },
     { k: 'GENDER / 性别', v: '女' },
     { k: 'AGE / 年龄', v: '20' },
-    { k: 'CLASS / 班级', v: '学院2024级' },
+    { k: 'CLASS / 班级', v: '2024级' },
     { k: 'SCHOOL / 学校', v: '大学' },
-    { k: 'MAJOR / 专业', v: '方向（本科）' },
+    { k: 'MAJOR / 专业', v: '向（本科）' },
   ],
-  email: '240',
-  phone: '(+8',
+  email: '240009cn',
+  phone: '(+86)136',
   stampTop: 'CERTIFIED',
   stampMid: 'Victoria',
   stampRing: 'PERSONAL PORTFOLIO · Let’s connect ·',
@@ -171,11 +168,6 @@ export const VIDEOS = [
 ]
 
 /* ── WEBSITE & WRITING ───────────────────────────────── */
-/* href 是占位：三个站点还没有可公开的正式地址，一律先指向 '#'，
-   面板上的 OPEN PROJECT 同时带 aria-disabled。拿到真实链接后只改这三处。
-   glow 是每张封面的主色，用来喂 .wsc__glow 的背景光晕 —— 原来那三个值
-   （#f6e9c8 / #f7dcd8 / #dceccd）是掺了大量白的浅色，铺在 --paper #f8f7fa 上
-   几乎没有色差，看不出光晕；这里往各自封面的主色方向加饱和度。 */
 export const WEBSITES = [
   {
     no: '01',
@@ -184,7 +176,7 @@ export const WEBSITES = [
     kicker: 'DATA JOURNALISM · WEB',
     desc: '中国咖啡市场在消费降级、价格竞争与情绪经济之间的增长逻辑。',
     cover: 'coffee',
-    glow: '#f2d49a', // 咖啡封面的焦糖黄
+    glow: '#f2d49a',
     href: '#',
   },
   {
@@ -194,7 +186,7 @@ export const WEBSITES = [
     kicker: 'FEATURE · WEB',
     desc: '短剧出海：内容工业化生产与海外分发链路的一次拆解。',
     cover: 'drama',
-    glow: '#f0bfa4', // 短剧封面的暖橘
+    glow: '#f0bfa4',
     href: '#',
   },
   {
@@ -204,7 +196,7 @@ export const WEBSITES = [
     kicker: 'EDITORIAL · 图文',
     desc: '公众号长图文写作与版式：把调研转成可读、可传播的叙事。',
     cover: 'wechat',
-    glow: '#d7e3a4', // 图文封面的草绿
+    glow: '#d7e3a4',
     href: '#',
   },
 ]
@@ -213,8 +205,7 @@ export const WEBSITES = [
 export const NOTE_COLORS = ['#cfe0c3', '#f0e6a8', '#e8b7b7', '#a9c9dd', '#e5cfe0', '#d8cdb8']
 
 export const SEED_NOTES = [
-  // 注意这里加了 own: true，强行让它显示
-  { id: 's1', text: 'Hello! 欢迎来到我的储物柜。', color: '#cfe0c3', x: 14, y: 42, rot: -2, own: true }, 
+  { id: 's1', text: 'Hello! 欢迎来到我的储物柜。', color: '#cfe0c3', x: 14, y: 42, rot: -2, own: true },
   { id: 's2', text: 'Design is Life.', color: '#f0e6a8', x: 70, y: 12, rot: 3, own: true },
   { id: 's3', text: '联系我！', color: '#e8b7b7', x: 80, y: 33, rot: -3, own: true },
 ]
